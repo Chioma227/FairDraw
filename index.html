@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f1ea">
+<title>Fair Draw</title>
+<link rel="stylesheet" href="styles.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<div class="wrap" id="app">
+  <header class="topbar">
+    <a class="wordmark" href="#" id="home-link" aria-label="Fair Draw">Fair&nbsp;Draw<span class="dot">.</span></a>
+    <button type="button" class="link-btn topbar-link" id="history-link">Past draws <span class="badge" id="history-count" hidden></span></button>
+  </header>
+
+  <nav aria-label="Progress" id="stepper-nav">
+    <ol class="stepper" id="stepper"></ol>
+  </nav>
+
+  <main>
+    <!-- STEP 1: SETUP -->
+    <section class="screen" id="screen-1" hidden>
+      <p class="kicker">Step 1 of 3</p>
+      <h1>Set up the draw</h1>
+      <p class="lead">Give it a name, then decide how people get matched.</p>
+
+      <div class="panel">
+        <div class="field">
+          <label class="field-label" for="title">Title</label>
+          <input type="text" id="title" maxlength="120" autocomplete="off" placeholder="Office Secret Santa 2026">
+          <p class="field-error" id="title-error" hidden>Every draw needs a title. It's shown at the top of every screen.</p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="description">Notes for participants <span class="optional">optional</span></label>
+          <textarea id="description" rows="2" maxlength="600" placeholder="Budget ₦10,000, exchange on Dec 20"></textarea>
+        </div>
+      </div>
+
+      <fieldset class="block">
+        <legend class="section-title">What are you matching?</legend>
+        <div class="choices" id="type-choices">
+          <label class="choice" data-value="people">
+            <input type="radio" name="drawType" value="people">
+            <span class="radio" aria-hidden="true"></span>
+            <svg class="art" viewBox="0 0 72 56" aria-hidden="true">
+              <circle cx="36" cy="28" r="19" class="art-path" stroke-dasharray="2 4"/>
+              <path class="art-path" d="M52 16 l3.5 2.5 -4 1.5"/>
+              <path class="art-path" d="M20 40 l-3.5 -2.5 4 -1.5"/>
+              <circle cx="36" cy="9" r="5" class="art-dot"/>
+              <circle cx="54" cy="31" r="5" class="art-dot"/>
+              <circle cx="43" cy="46" r="5" class="art-dot"/>
+              <circle cx="22" cy="44" r="5" class="art-dot"/>
+              <circle cx="17" cy="23" r="5" class="art-dot"/>
+            </svg>
+            <span class="choice-title">People with each other</span>
+            <span class="choice-text">One list. Everyone is matched with someone else on it, and is someone else's match exactly once. Think Secret Santa or peer review.</span>
+          </label>
+          <label class="choice" data-value="items">
+            <input type="radio" name="drawType" value="items">
+            <span class="radio" aria-hidden="true"></span>
+            <svg class="art" viewBox="0 0 72 56" aria-hidden="true">
+              <path class="art-path" d="M18 10 C36 10 36 46 54 46 M18 28 C36 28 36 10 54 10 M18 46 C36 46 36 28 54 28"/>
+              <circle cx="14" cy="10" r="5" class="art-dot"/>
+              <circle cx="14" cy="28" r="5" class="art-dot"/>
+              <circle cx="14" cy="46" r="5" class="art-dot"/>
+              <rect x="53" y="5" width="10" height="10" rx="2" class="art-dot"/>
+              <rect x="53" y="23" width="10" height="10" rx="2" class="art-dot"/>
+              <rect x="53" y="41" width="10" height="10" rx="2" class="art-dot"/>
+            </svg>
+            <span class="choice-title">People to items</span>
+            <span class="choice-text">Two lists. Each person is given something from the second one: tasks, topics, roles, prizes.</span>
+          </label>
+        </div>
+        <p class="field-error" id="type-error" hidden>Pick one of the two to continue.</p>
+      </fieldset>
+
+      <div class="panel reveal-in" id="wording-field" hidden>
+        <div class="field">
+          <label class="field-label" for="wording-select">How should results read?</label>
+          <select id="wording-select"></select>
+          <input type="text" id="wording-custom" maxlength="60" autocomplete="off" placeholder="Your own wording, e.g. cooks dinner for" hidden>
+          <p class="field-error" id="wording-error" hidden>Type the wording you'd like to use.</p>
+        </div>
+        <p class="preview" id="wording-preview" aria-live="polite"></p>
+      </div>
+
+      <div class="actions">
+        <span class="spacer"></span>
+        <button type="button" class="btn primary big" id="to-step-2">Continue to lists <span class="btn-arrow" aria-hidden="true">→</span></button>
+      </div>
+    </section>
+
+    <!-- STEP 2: LISTS -->
+    <section class="screen" id="screen-2" hidden>
+      <p class="kicker">Step 2 of 3</p>
+      <h1 class="js-title"></h1>
+      <p class="lead" id="lists-lead">Type or paste one entry per line (commas work too), or upload a CSV.</p>
+
+      <div class="panel list-card" data-list="people">
+        <div class="list-head">
+          <label class="section-title" for="people-text">People</label>
+          <span class="count" data-role="count"><span data-role="count-n">0</span> <span data-role="count-word">added</span></span>
+        </div>
+        <p class="hint" data-role="hint">Everyone taking part.</p>
+        <textarea id="people-text" rows="6" data-role="text" placeholder="Ada&#10;Tunde&#10;Chioma"></textarea>
+        <div class="list-tools">
+          <label class="btn quiet small file-btn">Upload CSV<input type="file" accept=".csv,.txt,text/csv,text/plain" data-role="file" aria-label="Upload a CSV of people"></label>
+          <button type="button" class="btn quiet small" data-role="clear">Clear</button>
+        </div>
+        <div class="chips" data-role="chips" aria-label="People"></div>
+        <div data-role="dups"></div>
+      </div>
+
+      <div class="panel list-card" data-list="items">
+        <div class="list-head">
+          <label class="section-title" for="items-text">Items</label>
+          <span class="count" data-role="count"><span data-role="count-n">0</span> <span data-role="count-word">added</span></span>
+        </div>
+        <p class="hint">Whatever is being handed out: tasks, topics, roles, prizes.</p>
+        <textarea id="items-text" rows="6" data-role="text" placeholder="First item&#10;Second item&#10;Third item"></textarea>
+        <div class="list-tools">
+          <label class="btn quiet small file-btn">Upload CSV<input type="file" accept=".csv,.txt,text/csv,text/plain" data-role="file" aria-label="Upload a CSV of items"></label>
+          <button type="button" class="btn quiet small" data-role="clear">Clear</button>
+        </div>
+        <div class="chips" data-role="chips" aria-label="Items"></div>
+        <div data-role="dups"></div>
+      </div>
+
+      <div class="note warn" id="mismatch" hidden>
+        <p id="mismatch-text"></p>
+        <label class="toggle"><input type="checkbox" id="one-per-person"> <span>Only allow one item per person / leave extras unassigned</span></label>
+        <p id="mismatch-effect"></p>
+      </div>
+
+      <div id="lists-status" aria-live="polite"></div>
+
+      <div class="actions">
+        <button type="button" class="btn quiet" id="back-to-1"><span class="btn-arrow" aria-hidden="true">←</span> Back</button>
+        <button type="button" class="btn primary big" id="to-step-3">Continue <span class="btn-arrow" aria-hidden="true">→</span></button>
+      </div>
+    </section>
+
+    <!-- STEP 3: REVEAL MODE -->
+    <section class="screen" id="screen-3" hidden>
+      <p class="kicker">Step 3 of 3</p>
+      <h1 class="js-title"></h1>
+      <p class="summary" id="summary"></p>
+
+      <fieldset class="block">
+        <legend class="section-title">How should results be revealed?</legend>
+        <div class="choices" id="reveal-choices">
+          <label class="choice" data-value="private">
+            <input type="radio" name="revealMode" value="private">
+            <span class="radio" aria-hidden="true"></span>
+            <svg class="art" viewBox="0 0 72 56" aria-hidden="true">
+              <rect x="12" y="12" width="48" height="34" rx="3" class="art-dot"/>
+              <path class="art-path" d="M12 15 L36 32 L60 15"/>
+              <circle cx="36" cy="33" r="5" class="art-seal"/>
+            </svg>
+            <span class="choice-title">Private reveal</span>
+            <span class="choice-text">Each person taps their own name and sees only their own result. The organiser doesn't see the matches.</span>
+          </label>
+          <label class="choice" data-value="all">
+            <input type="radio" name="revealMode" value="all">
+            <span class="radio" aria-hidden="true"></span>
+            <svg class="art" viewBox="0 0 72 56" aria-hidden="true">
+              <rect x="10" y="7" width="52" height="42" rx="3" class="art-dot"/>
+              <path class="art-path" d="M18 18 H30 M38 18 H54 M18 28 H30 M38 28 H50 M18 38 H30 M38 38 H54"/>
+            </svg>
+            <span class="choice-title">Show all at once</span>
+            <span class="choice-text">All results are displayed on one screen. Whoever runs the draw sees everything.</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <p class="hint center" id="draw-hint">Choose a reveal mode and the draw button will unlock.</p>
+      <div class="actions">
+        <button type="button" class="btn quiet" id="back-to-2"><span class="btn-arrow" aria-hidden="true">←</span> Back</button>
+        <button type="button" class="btn primary big" id="draw-btn" disabled>Make the draw</button>
+      </div>
+    </section>
+
+    <!-- DRAWING (loading) -->
+    <section class="screen drawing" id="screen-drawing" hidden aria-live="polite">
+      <h1 class="js-title"></h1>
+      <div class="deck" id="deck" aria-hidden="true"></div>
+      <p class="drawing-status" id="drawing-status">Shuffling the names</p>
+      <div class="drawing-track" aria-hidden="true"><div class="drawing-bar" id="drawing-bar"></div></div>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="screen" id="screen-results" hidden>
+      <p class="kicker" id="mode-badge"></p>
+      <h1 class="js-title"></h1>
+      <p class="draw-desc" id="results-desc" hidden></p>
+
+      <div id="private-view" hidden>
+        <div class="progress-row">
+          <p class="progress-text" id="progress-text" aria-live="polite"></p>
+        </div>
+        <div class="progress" aria-hidden="true"><div class="bar" id="progress-bar"></div></div>
+        <p class="hint" id="private-hint">Pass the device around. Each person taps their own name. Only they will see the result, and only once.</p>
+        <div class="celebrate" id="all-done" hidden>Everyone has their result 🎉</div>
+        <div class="name-grid" id="name-grid"></div>
+        <div id="private-extra"></div>
+
+        <div class="full-list" id="private-summary" hidden>
+          <h2 class="section-title">Full list of matches</h2>
+          <div id="private-summary-gate">
+            <p class="hint">Everyone has seen their own result, so the complete list can now be shown, written down or saved. Make sure the last person has handed the device back first.</p>
+            <div class="actions start">
+              <button type="button" class="btn primary" id="show-full-btn">Show the full list</button>
+            </div>
+          </div>
+          <div id="private-summary-body" hidden>
+            <div id="private-summary-table"></div>
+            <div class="actions start">
+              <button type="button" class="btn primary" id="private-copy-btn">Copy results</button>
+              <button type="button" class="btn quiet" id="private-csv-btn">Download CSV</button>
+            </div>
+          </div>
+          <p class="hint saved-note">Saved to <button type="button" class="inline-link" data-open-history>Past draws</button>.</p>
+        </div>
+      </div>
+
+      <div id="all-view" hidden>
+        <div id="all-summary"></div>
+        <div class="actions start">
+          <button type="button" class="btn primary" id="copy-btn">Copy results</button>
+          <button type="button" class="btn quiet" id="csv-btn">Download CSV</button>
+        </div>
+        <p class="hint saved-note">Saved to <button type="button" class="inline-link" data-open-history>Past draws</button>.</p>
+      </div>
+
+      <div class="controls">
+        <button type="button" class="link-btn" id="redraw-btn">Redraw</button>
+        <span class="sep" aria-hidden="true">·</span>
+        <button type="button" class="link-btn" id="edit-btn">Edit setup</button>
+        <span class="sep" aria-hidden="true">·</span>
+        <button type="button" class="link-btn danger" id="new-btn">New draw</button>
+      </div>
+    </section>
+
+    <!-- PAST DRAWS -->
+    <section class="screen" id="screen-history" hidden>
+      <button type="button" class="link-btn back-link" id="history-back"><span aria-hidden="true">←</span> <span id="history-back-label">Back to the draw</span></button>
+      <h1>Past draws</h1>
+      <p class="lead">Every finished draw is kept here on this device. Open one to see its full list of matches.</p>
+      <div class="past-grid" id="history-grid"></div>
+      <div class="empty" id="history-empty" hidden>
+        <p class="empty-title">Nothing here yet</p>
+        <p class="hint">A draw is saved once everyone has seen their result, or straight away when results are shown all at once.</p>
+      </div>
+      <div class="controls" id="history-controls">
+        <button type="button" class="link-btn danger" id="history-clear">Clear all past draws</button>
+      </div>
+    </section>
+
+    <!-- ONE PAST DRAW -->
+    <section class="screen" id="screen-past" hidden>
+      <button type="button" class="link-btn back-link" id="past-back"><span aria-hidden="true">←</span> All past draws</button>
+      <p class="kicker" id="past-kicker"></p>
+      <h1 id="past-title"></h1>
+      <p class="draw-desc" id="past-desc" hidden></p>
+      <div class="note warn" id="past-replaced" hidden><p>This draw was replaced by a redraw. It is kept here so every draw stays on record.</p></div>
+      <div id="past-summary"></div>
+      <div class="actions start">
+        <button type="button" class="btn primary" id="past-copy-btn">Copy results</button>
+        <button type="button" class="btn quiet" id="past-csv-btn">Download CSV</button>
+      </div>
+      <div class="controls">
+        <button type="button" class="link-btn danger" id="past-delete">Delete this draw</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="overlay-heading" hidden></div>
+
+<div class="modal-backdrop" id="modal" hidden>
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-text">
+    <h3 id="modal-title"></h3>
+    <p id="modal-text"></p>
+    <div class="actions end">
+      <button type="button" class="btn quiet" id="modal-cancel">Cancel</button>
+      <button type="button" class="btn primary" id="modal-ok">OK</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+</body>
+</html>
